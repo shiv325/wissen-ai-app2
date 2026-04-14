@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartSeat · Hybrid Workplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0c10;
+    --bg2:       #111419;
+    --bg3:       #181c24;
+    --panel:     #1c2130;
+    --border:    #252d3d;
+    --text:      #e2e8f4;
+    --muted:     #6b7799;
+    --accent:    #4f7fff;
+    --accent2:   #7c5cfc;
+    --green:     #22d3a0;
+    --amber:     #f59e0b;
+    --red:       #f43f5e;
+    --glow:      rgba(79,127,255,0.18);
+    --font:      'Syne', sans-serif;
+    --mono:      'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid noise overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px);
+    opacity: .04;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 36px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: rgba(10,12,16,.92);
+    backdrop-filter: blur(14px);
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 1.3rem; font-weight: 800; letter-spacing: -.5px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 1rem;
+  }
+  .logo span { color: var(--accent); }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .employee-badge {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: .82rem;
+  }
+  .employee-avatar {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: .7rem; font-weight: 700;
+  }
+  .batch-tag {
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-family: var(--mono);
+    font-size: .72rem;
+  }
+
+  /* ── LAYOUT ── */
+  .app {
+    display: grid;
+    grid-template-columns: 300px 1fr 280px;
+    gap: 0;
+    min-height: calc(100vh - 73px);
+    position: relative; z-index: 1;
+  }
+
+  .sidebar-left, .sidebar-right {
+    border-right: 1px solid var(--border);
+    padding: 28px 22px;
+  }
+  .sidebar-right {
+    border-right: none;
+    border-left: 1px solid var(--border);
+  }
+
+  .main-content {
+    padding: 28px 32px;
+    overflow-y: auto;
+  }
+
+  .section-title {
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  /* ── CALENDAR ── */
+  .date-selector {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+
+  .date-selector label {
+    display: block;
+    font-size: .75rem; font-weight: 600;
+    color: var(--muted);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  #datePicker {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: .88rem;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  #datePicker:focus { border-color: var(--accent); }
+
+  .schedule-info {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: .76rem;
+    line-height: 1.8;
+    margin-top: 12px;
+  }
+  .schedule-info .row { display: flex; justify-content: space-between; }
+  .schedule-info .val { color: var(--accent); font-weight: 500; }
+  .schedule-info .val.yes { color: var(--green); }
+  .schedule-info .val.no  { color: var(--red); }
+
+  /* ── EMPLOYEE SELECT ── */
+  .emp-select {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+  .emp-select label {
+    display: block;
+    font-size: .75rem; font-weight: 600;
+    color: var(--muted);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  #employeeSelect {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: .84rem;
+    padding: 10px 12px;
+    outline: none;
+    cursor: pointer;
+  }
+  #employeeSelect:focus { border-color: var(--accent); }
+
+  /* ── LEGEND ── */
+  .legend { margin-bottom: 24px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 10px;
+    font-size: .8rem; margin-bottom: 8px;
+  }
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  /* ── ZONE FILTER ── */
+  .zone-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .zone-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-family: var(--font);
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .zone-btn.active, .zone-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(79,127,255,.08);
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+  .stat-card.available::before { background: var(--green); }
+  .stat-card.booked::before   { background: var(--red); }
+  .stat-card.blocked::before  { background: var(--amber); }
+  .stat-card.total::before    { background: var(--accent); }
+  .stat-num {
+    font-size: 1.7rem; font-weight: 800;
+    line-height: 1; margin-bottom: 4px;
+  }
+  .stat-label { font-size: .72rem; color: var(--muted); font-weight: 500; }
+
+  /* ── SEAT GRID ── */
+  #seatsContainer { min-height: 300px; }
+
+  .zone-group { margin-bottom: 32px; }
+  .zone-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px;
+  }
+  .zone-name {
+    font-size: .78rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .zone-line { flex: 1; height: 1px; background: var(--border); }
+  .zone-count {
+    font-family: var(--mono); font-size: .72rem;
+    color: var(--muted);
+  }
+
+  .seats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 10px;
+  }
+
+  .seat {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    font-size: .7rem; font-weight: 600;
+    border: 1.5px solid transparent;
+    transition: all .18s ease;
+    position: relative;
+    user-select: none;
+  }
+
+  .seat-icon { font-size: 1.1rem; line-height: 1; }
+  .seat-label { font-family: var(--mono); font-size: .65rem; }
+
+  .seat.available {
+    background: rgba(34,211,160,.08);
+    border-color: rgba(34,211,160,.3);
+    color: var(--green);
+  }
+  .seat.available:hover {
+    background: rgba(34,211,160,.18);
+    border-color: var(--green);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(34,211,160,.2);
+  }
+
+  .seat.booked {
+    background: rgba(244,63,94,.07);
+    border-color: rgba(244,63,94,.25);
+    color: var(--red);
+    cursor: not-allowed;
+  }
+
+  .seat.blocked {
+    background: rgba(245,158,11,.07);
+    border-color: rgba(245,158,11,.25);
+    color: var(--amber);
+    cursor: default;
+  }
+
+  .seat.unavailable {
+    background: var(--bg3);
+    border-color: var(--border);
+    color: var(--muted);
+    cursor: not-allowed;
+    opacity: .5;
+  }
+
+  .seat.floating-tag::after {
+    content: 'F';
+    position: absolute; top: 4px; right: 4px;
+    font-size: .55rem; font-weight: 700;
+    background: rgba(124,92,252,.3);
+    color: var(--accent2);
+    border-radius: 3px;
+    padding: 1px 3px;
+  }
+
+  /* ── LOADING / EMPTY ── */
+  .loading-state, .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 280px; gap: 16px;
+    color: var(--muted);
+  }
+  .loading-spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-icon { font-size: 2.5rem; opacity: .4; }
+  .empty-text { font-size: .88rem; text-align: center; max-width: 220px; }
+
+  /* ── RIGHT SIDEBAR: My Bookings ── */
+  .my-bookings-list { display: flex; flex-direction: column; gap: 10px; }
+  .booking-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    position: relative;
+    transition: border-color .2s;
+  }
+  .booking-card:hover { border-color: var(--accent); }
+  .booking-date {
+    font-family: var(--mono); font-size: .72rem;
+    color: var(--accent); margin-bottom: 4px;
+  }
+  .booking-seat { font-size: .82rem; font-weight: 600; }
+  .booking-zone { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+  .booking-cancel {
+    position: absolute; top: 10px; right: 10px;
+    background: none; border: none;
+    color: var(--muted); cursor: pointer;
+    font-size: .75rem; padding: 3px 6px;
+    border-radius: 4px;
+    transition: all .15s;
+  }
+  .booking-cancel:hover { background: rgba(244,63,94,.15); color: var(--red); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: .85rem;
+    max-width: 320px;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all .3s ease;
+    z-index: 999;
+    display: flex; align-items: center; gap: 10px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { border-left: 3px solid var(--green); }
+  #toast.error   { border-left: 3px solid var(--red); }
+  #toast.info    { border-left: 3px solid var(--accent); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(6px);
+    display: grid; place-items: center;
+    z-index: 500;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px;
+    width: 380px;
+    max-width: 95vw;
+    transform: scale(.95);
+    transition: transform .25s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
+  .modal-sub { font-size: .82rem; color: var(--muted); margin-bottom: 24px; }
+  .modal-info {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: var(--mono); font-size: .78rem;
+    line-height: 2;
+    margin-bottom: 24px;
+  }
+  .modal-info .row { display: flex; justify-content: space-between; }
+  .modal-info .val { color: var(--accent); }
+  .modal-actions { display: flex; gap: 12px; }
+  .btn {
+    flex: 1; padding: 12px;
+    border-radius: 10px; border: none;
+    font-family: var(--font); font-size: .85rem; font-weight: 600;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--muted); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: 260px 1fr; }
+    .sidebar-right { display: none; }
+  }
+  @media (max-width: 720px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar-left { border-right: none; border-bottom: 1px solid var(--border); }
+    header { padding: 14px 18px; }
+    .main-content { padding: 20px 16px; }
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏢</div>
+    Smart<span>Seat</span>
+  </div>
+  <div class="header-right">
+    <div class="employee-badge" id="empBadge" style="display:none">
+      <div class="employee-avatar" id="empInitials">--</div>
+      <span id="empName">—</span>
+      <span class="batch-tag" id="empBatch">B1</span>
+    </div>
+  </div>
+</header>
+
+<!-- APP LAYOUT -->
+<div class="app">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar-left">
+
+    <div class="section-title">Employee</div>
+    <div class="emp-select">
+      <label for="employeeSelect">Select Employee</label>
+      <select id="employeeSelect">
+        <option value="">— choose —</option>
+      </select>
+    </div>
+
+    <div class="section-title">Date</div>
+    <div class="date-selector">
+      <label for="datePicker">Select Date</label>
+      <input type="date" id="datePicker">
+      <div class="schedule-info" id="scheduleInfo" style="display:none">
+        <div class="row"><span>Week Cycle</span><span class="val" id="infoWeek">—</span></div>
+        <div class="row"><span>Day</span><span class="val" id="infoDay">—</span></div>
+        <div class="row"><span>Batch Allowed</span><span class="val" id="infoAllowed">—</span></div>
+        <div class="row"><span>Booking Open</span><span class="val" id="infoOpen">—</span></div>
+        <div class="row"><span>This Week</span><span class="val" id="infoWeekly">—</span></div>
+      </div>
+    </div>
+
+    <div class="section-title">Legend</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(34,211,160,.4);border:1.5px solid var(--green)"></div> Available</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(244,63,94,.3);border:1.5px solid var(--red)"></div> Booked</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(245,158,11,.3);border:1.5px solid var(--amber)"></div> Blocked</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--bg3);border:1.5px solid var(--border);opacity:.5"></div> Unavailable</div>
+      <div class="legend-item" style="font-size:.75rem;color:var(--muted);margin-top:6px">
+        <span style="background:rgba(124,92,252,.3);color:var(--accent2);border-radius:3px;padding:1px 5px;font-size:.7rem;font-weight:700">F</span>&nbsp; Floating seat
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-card total">
+        <div class="stat-num" id="statTotal">—</div>
+        <div class="stat-label">Total Seats</div>
+      </div>
+      <div class="stat-card available">
+        <div class="stat-num" id="statAvailable">—</div>
+        <div class="stat-label">Available</div>
+      </div>
+      <div class="stat-card booked">
+        <div class="stat-num" id="statBooked">—</div>
+        <div class="stat-label">Booked</div>
+      </div>
+      <div class="stat-card blocked">
+        <div class="stat-num" id="statBlocked">—</div>
+        <div class="stat-label">Blocked</div>
+      </div>
+    </div>
+
+    <!-- Zone Filter -->
+    <div class="zone-filters" id="zoneFilters"></div>
+
+    <!-- Seat Grid -->
+    <div id="seatsContainer">
+      <div class="empty-state">
+        <div class="empty-icon">🗓️</div>
+        <div class="empty-text">Select an employee and date to view seat availability</div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RIGHT SIDEBAR -->
+  <aside class="sidebar-right">
+    <div class="section-title">My Bookings</div>
+    <div class="my-bookings-list" id="myBookingsList">
+      <div style="font-size:.8rem;color:var(--muted);text-align:center;margin-top:20px">
+        Select an employee to view bookings
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Confirm Booking</div>
+    <div class="modal-sub" id="modalSub">Review your seat selection before confirming</div>
+    <div class="modal-info">
+      <div class="row"><span>Seat</span><span class="val" id="mSeat">—</span></div>
+      <div class="row"><span>Zone</span><span class="val" id="mZone">—</span></div>
+      <div class="row"><span>Type</span><span class="val" id="mType">—</span></div>
+      <div class="row"><span>Date</span><span class="val" id="mDate">—</span></div>
+      <div class="row"><span>Employee</span><span class="val" id="mEmp">—</span></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="confirmBtn" onclick="confirmBooking()">Confirm Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>

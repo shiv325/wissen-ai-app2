@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+SQLAlchemy
+pymysql
+redis
+pydantic
+python-dotenv
+alembic
+apscheduler
+requests
